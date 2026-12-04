@@ -4,6 +4,19 @@ Objetivo: una página donde se sube (o se toma con el celular) una foto de moned
 
 El diseño visual se hará después con Claude Design; este plan solo fija estructura, contrato y orden de trabajo.
 
+
+## Estado al 4-dic-2026
+
+| Fase | Estado |
+|---|---|
+| 0. Repositorio | ✅ github.com/sbsnnnn/CoinCounter, etiqueta `v1-entrega` |
+| 1. Piloto con monedas reales | ⏸️ Pendiente: falta tomar las fotos. Script listo: `python herramientas/probar_fotos.py fotos_propias/piloto` |
+| 2. Fine-tuning | Solo si el piloto falla |
+| 3. Motor y API | ✅ 9 pruebas; ONNX = .pt en 306 fotos de prueba |
+| 4. Render | ✅ https://coincounter-xwe4.onrender.com (plan Free, despliegue automático desde `main`) |
+| 5. Diseño | ✅ Landing estilo Splitwise hecha directamente (no con Claude Design) |
+| 6. Ensayo | ⏸️ Pendiente |
+
 ---
 
 ## 1. Decisiones

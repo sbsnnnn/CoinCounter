@@ -1,0 +1,10 @@
+# Dependencias de la web app (sin PyTorch: YOLO corre en ONNX).
+# scikit-learn y numpy fijos: el modelo clásico (.joblib) se guardó con estas versiones.
+fastapi==0.165.1
+uvicorn==0.55.0
+python-multipart==0.0.34
+numpy==2.5.5
+scikit-learn==1.9.1
+joblib==1.6.0
+opencv-python-headless==5.1.0.95
+onnxruntime==1.32.0

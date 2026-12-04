@@ -14,3 +14,4 @@ fotos_propias/
 
 # pesos duplicados de las corridas (los finales están en pesos/)
 runs/**/weights/
+.claude/

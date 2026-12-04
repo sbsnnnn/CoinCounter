@@ -1,0 +1,25 @@
+{
+  "nombre": "yolo11n_monedas_10pct",
+  "segundos_entrenamiento": 287.61183738708496,
+  "config": {
+    "epochs": 20,
+    "imgsz": 640,
+    "batch": 16,
+    "device": 0,
+    "workers": 0,
+    "seed": 0,
+    "deterministic": true,
+    "patience": 6,
+    "optimizer": "auto",
+    "hsv_h": 0.015,
+    "hsv_s": 0.7,
+    "hsv_v": 0.4,
+    "fliplr": 0.5,
+    "flipud": 0.5,
+    "scale": 0.2,
+    "translate": 0.1,
+    "degrees": 0.0,
+    "mosaic": 1.0,
+    "close_mosaic": 5
+  }
+}

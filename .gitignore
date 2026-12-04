@@ -1,0 +1,16 @@
+# datos y entorno (no se suben)
+data/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# material privado o de terceros
+context/
+entrega/
+documentos/
+progreso/
+fotos_propias/
+
+# pesos duplicados de las corridas (los finales están en pesos/)
+runs/**/weights/

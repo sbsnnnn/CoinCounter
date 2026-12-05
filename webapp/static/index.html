@@ -20,125 +20,177 @@
         <img src="/static/img/logo.svg" alt="" width="34" height="34">
         <span>CoinCounter</span>
       </a>
-      <nav class="menu" aria-label="Secciones">
-        <a href="#como">Cómo tomar la foto</a>
-        <a href="#resultados">Resultados</a>
+      <nav class="menu" id="menu" aria-label="Secciones">
+        <a href="#como">Cómo funciona</a>
+        <a href="#rendimiento">Rendimiento</a>
         <a href="#preguntas">Preguntas</a>
       </nav>
       <a class="boton boton--chico" href="#analizar">Contar monedas</a>
+      <button type="button" class="menu-boton" id="menu-boton" aria-expanded="false" aria-controls="menu" aria-label="Menú">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
   </header>
 
   <main id="inicio">
-    <section class="hero">
+    <section class="hero" aria-labelledby="titulo-hero">
       <div class="contenedor hero__fila">
         <div class="hero__texto">
-          <h1>Tus <span class="hero__palabra" id="palabra" data-color="bronce">monedas</span>, contadas con una sola foto.</h1>
-          <div class="selector" role="group" aria-label="Moneda de la ilustración">
-            <button type="button" class="selector__moneda" data-den="5c" aria-pressed="true" aria-label="5 centavos"><span class="ficha ficha--5c"></span></button>
-            <button type="button" class="selector__moneda" data-den="10c" aria-pressed="false" aria-label="10 centavos"><span class="ficha ficha--10c"></span></button>
-            <button type="button" class="selector__moneda" data-den="25c" aria-pressed="false" aria-label="25 centavos"><span class="ficha ficha--25c"></span></button>
-            <button type="button" class="selector__moneda" data-den="50c" aria-pressed="false" aria-label="50 centavos"><span class="ficha ficha--50c"></span></button>
-            <button type="button" class="selector__moneda" data-den="1R" aria-pressed="false" aria-label="1 real"><span class="ficha ficha--1r"></span></button>
+          <h1 id="titulo-hero">Tus <span class="hero__palabra" id="palabra" data-color="bronce">monedas</span>, contadas con una sola foto.</h1>
+          <p class="hero__bajada">CoinCounter reconoce cada moneda de la imagen, te dice cuántas hay de cada denominación y suma el total.</p>
+          <div class="hero__acciones">
+            <a class="boton boton--grande" href="#analizar">
+              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              Subir una foto
+            </a>
+            <a class="enlace-fuerte" href="#como">Cómo funciona</a>
           </div>
-          <p class="hero__bajada">CoinCounter reconoce cada moneda de la imagen, te dice cuántas hay de cada denominación y suma el total por ti en segundos.</p>
-          <a class="boton boton--grande" href="#analizar">Subir una foto</a>
           <p class="hero__nota">Gratis y sin registro. Reconoce monedas de 5, 10, 25 y 50 centavos y de 1 real.</p>
         </div>
-        <figure class="hero__arte" id="arte">
-          <div id="moneda" class="moneda" role="img" aria-label="Moneda de 5 centavos dibujada con triángulos"></div>
-        </figure>
-      </div>
-    </section>
-
-    <section class="bandas" id="como">
-      <div class="banda banda--oscura">
-        <div class="banda__interior">
-          <h2>Cómo tomar la foto</h2>
-          <p>El modelo aprendió con fotos tomadas desde arriba, sobre papel blanco. Cuanto más se parezca tu foto, mejor cuenta.</p>
-          <ol class="pasos">
-            <li><strong>Pon una hoja de papel bond blanco</strong> sobre la mesa o la bandeja y reparte las monedas encima, sin apilarlas.</li>
-            <li><strong>Sostén el celular paralelo a la hoja,</strong> en formato horizontal 4:3, de modo que la foto abarque unos 20 × 15 cm.</li>
-            <li><strong>Evita sombras fuertes y reflejos.</strong> La luz pareja de una ventana o del techo funciona bien.</li>
-            <li><strong>Sube la foto</strong> y revisa el resultado: cada moneda queda marcada con su valor.</li>
-          </ol>
-        </div>
-      </div>
-      <div class="banda banda--menta">
-        <div class="banda__interior">
-          <h2>Qué monedas reconoce</h2>
-          <p>Reales brasileños de la segunda familia, en circulación desde 1998.</p>
-          <ul class="denominaciones">
-            <li><span class="ficha ficha--5c" aria-hidden="true"></span><span><strong>5 centavos</strong> cobre, 22 mm</span></li>
-            <li><span class="ficha ficha--10c" aria-hidden="true"></span><span><strong>10 centavos</strong> dorada, 20 mm</span></li>
-            <li><span class="ficha ficha--25c" aria-hidden="true"></span><span><strong>25 centavos</strong> dorada, 25 mm</span></li>
-            <li><span class="ficha ficha--50c" aria-hidden="true"></span><span><strong>50 centavos</strong> plateada, 23 mm</span></li>
-            <li><span class="ficha ficha--1r" aria-hidden="true"></span><span><strong>1 real</strong> bimetálica, 27 mm</span></li>
-          </ul>
+        <div class="hero__arte">
+          <figure class="hero__moneda" id="arte">
+            <div id="moneda" class="moneda" role="img" aria-label="Moneda de 5 centavos dibujada con triángulos"></div>
+          </figure>
+          <div class="selector" id="selector" role="group" aria-label="Moneda de la ilustración"></div>
         </div>
       </div>
     </section>
 
-    <section class="analizar" id="analizar" aria-labelledby="titulo-analizar">
-      <div class="contenedor contenedor--angosto">
+    <section class="seccion seccion--oscura" id="como" aria-labelledby="titulo-como">
+      <div class="contenedor">
+        <h2 id="titulo-como">Cómo funciona</h2>
+        <p class="seccion__bajada">Los modelos aprendieron con fotos tomadas desde arriba, sobre papel blanco. Cuanto más se parezca tu foto, mejor cuentan.</p>
+        <ol class="pasos">
+          <li>
+            <img src="/static/img/paso-1.svg" alt="" width="200" height="130">
+            <h3>Separa las monedas sobre papel blanco</h3>
+            <p>Una hoja bond lisa sobre la mesa o la bandeja, sin apilar ni juntar las monedas.</p>
+          </li>
+          <li>
+            <img src="/static/img/paso-2.svg" alt="" width="200" height="130">
+            <h3>Celular paralelo a la hoja</h3>
+            <p>Foto horizontal 4:3 que abarque unos 20 × 15 cm.</p>
+          </li>
+          <li>
+            <img src="/static/img/paso-3.svg" alt="" width="200" height="130">
+            <h3>Luz pareja</h3>
+            <p>Sin sombras fuertes ni reflejos: la luz de una ventana o del techo funciona bien.</p>
+          </li>
+          <li>
+            <img src="/static/img/paso-4.svg" alt="" width="200" height="130">
+            <h3>Sube la foto y revisa</h3>
+            <p>Cada moneda queda marcada con su denominación y se suma el total.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="seccion seccion--menta" id="monedas" aria-labelledby="titulo-monedas">
+      <div class="contenedor">
+        <h2 id="titulo-monedas">Qué monedas reconoce</h2>
+        <p class="seccion__bajada">Reales brasileños de la segunda familia, en circulación desde 1998. Dibujadas a escala entre sí.</p>
+        <ul class="denominaciones" id="denominaciones"></ul>
+      </div>
+    </section>
+
+    <section class="seccion analizar" id="analizar" aria-labelledby="titulo-analizar">
+      <div class="contenedor contenedor--medio">
         <h2 id="titulo-analizar">Cuenta tus monedas</h2>
-        <p class="analizar__bajada">La foto se comprime en tu dispositivo antes de enviarse y no se guarda en ningún lado.</p>
+        <p class="seccion__bajada">La foto se reduce y se comprime en tu dispositivo, el servidor la analiza en memoria y no la guarda.</p>
 
         <div class="herramienta" id="herramienta" data-estado="inicio">
-          <!-- Estado: inicio -->
+          <!-- Estado: inicio (con la clase "encima" mientras se arrastra un archivo) -->
           <div class="zona" id="zona" data-vista="inicio">
-            <img src="/static/img/logo.svg" alt="" width="56" height="56" class="zona__icono">
-            <p class="zona__titulo">Arrastra tu foto aquí</p>
+            <svg class="zona__icono" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M40 24V12a3 3 0 0 0-3-3H11a3 3 0 0 0-3 3v24a3 3 0 0 0 3 3h15"/>
+              <path d="m8 31 9-9 7 7 4-4 6 6"/><circle cx="31" cy="17" r="3"/>
+              <path d="M38 44V30m-5 5 5-5 5 5"/>
+            </svg>
+            <p class="zona__titulo" id="zona-titulo">Arrastra tu foto aquí</p>
             <p class="zona__texto">o elige cómo subirla</p>
             <div class="zona__botones">
-              <label class="boton" for="archivo">Elegir una foto</label>
-              <label class="boton boton--borde" for="camara" id="boton-camara" hidden>Tomar una foto</label>
+              <button type="button" class="boton" id="elegir">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-9 10"/></svg>
+                Elegir una foto
+              </button>
+              <button type="button" class="boton boton--borde" id="tomar" hidden>
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Tomar una foto
+              </button>
             </div>
             <p class="zona__limite">JPG, PNG o WebP de hasta 15 MB.</p>
-            <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="oculto">
-            <input type="file" id="camara" accept="image/*" capture="environment" class="oculto">
+            <button type="button" class="enlace-boton" id="ejemplo">Probar con una foto de ejemplo</button>
+            <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
+            <input type="file" id="camara" accept="image/*" capture="environment" hidden>
           </div>
 
-          <!-- Estado: analizando -->
+          <!-- Estado: analizando. Sin porcentajes: el servidor no informa avance, solo se muestra la etapa -->
           <div class="cargando" data-vista="analizando" hidden>
             <img id="vista-previa" alt="Tu foto, mientras se analiza" class="cargando__foto">
-            <div class="cargando__texto" role="status" aria-live="polite">
-              <span class="girador" aria-hidden="true"></span>
-              <span id="texto-cargando">Contando monedas…</span>
-            </div>
+            <p class="cargando__archivo" id="nombre-archivo"></p>
+            <ol class="etapas" role="status" aria-live="polite">
+              <li data-etapa="preparar">Preparando la foto</li>
+              <li data-etapa="analizar">Contando monedas</li>
+            </ol>
+            <p class="cargando__lento" id="texto-lento" hidden>El servidor estaba dormido y está arrancando. Puede tardar hasta un minuto.</p>
           </div>
 
           <!-- Estado: resultado -->
           <div class="resultado" data-vista="resultado" hidden>
-            <div class="resultado__metodos" role="tablist" aria-label="Método">
-              <button type="button" role="tab" class="pestana" data-metodo="yolo" aria-selected="true">YOLO</button>
-              <button type="button" role="tab" class="pestana" data-metodo="clasico" aria-selected="false">Clásico</button>
-            </div>
-            <div class="resultado__cuerpo">
-              <figure class="foto-marcada">
+            <figure class="foto-marcada">
+              <div class="foto-marcada__marco">
                 <img id="foto-resultado" alt="Tu foto con las monedas detectadas marcadas">
                 <svg id="marcas" viewBox="0 0 640 480" aria-hidden="true"></svg>
-              </figure>
-              <div class="resumen" aria-live="polite">
-                <p class="resumen__etiqueta">Total</p>
-                <p class="resumen__total" id="total">R$ 0,00</p>
-                <p class="resumen__cantidad" id="cantidad"></p>
-                <table class="desglose">
-                  <thead><tr><th scope="col">Moneda</th><th scope="col">Cantidad</th><th scope="col">Subtotal</th></tr></thead>
-                  <tbody id="desglose"></tbody>
-                </table>
-                <p class="comparacion" id="comparacion"></p>
-                <ul class="avisos" id="avisos"></ul>
               </div>
+              <figcaption id="leyenda-marcas"></figcaption>
+            </figure>
+            <div class="resumen">
+              <div class="metodos" role="group" aria-label="Método que se muestra">
+                <button type="button" class="metodo" data-metodo="yolo" aria-pressed="true">
+                  <span class="metodo__nombre">YOLO</span><span class="metodo__dato" id="dato-yolo"></span>
+                </button>
+                <button type="button" class="metodo" data-metodo="clasico" aria-pressed="false">
+                  <span class="metodo__nombre">Visión clásica</span><span class="metodo__dato" id="dato-clasico"></span>
+                </button>
+              </div>
+              <div class="cifras" aria-live="polite">
+                <p class="cifra"><span class="cifra__valor" id="total">R$ 0,00</span><span class="cifra__etiqueta">total</span></p>
+                <p class="cifra"><span class="cifra__valor" id="cantidad">0</span><span class="cifra__etiqueta" id="cantidad-etiqueta">monedas</span></p>
+              </div>
+              <table class="desglose">
+                <caption class="oculto">Monedas por denominación</caption>
+                <thead><tr><th scope="col">Moneda</th><th scope="col">Cantidad</th><th scope="col">Subtotal</th></tr></thead>
+                <tbody id="desglose"></tbody>
+              </table>
+              <div class="acuerdo" id="acuerdo">
+                <p class="acuerdo__titulo" id="acuerdo-titulo"></p>
+                <p class="acuerdo__texto" id="acuerdo-texto"></p>
+              </div>
+              <ul class="avisos" id="avisos"></ul>
             </div>
             <div class="resultado__acciones">
               <button type="button" class="boton" id="otra">Analizar otra foto</button>
             </div>
           </div>
 
-          <!-- Estado: error -->
+          <!-- Estado: sin monedas -->
+          <div class="vacio" data-vista="vacio" hidden>
+            <img id="foto-vacia" alt="Tu foto, en la que no se encontraron monedas" class="vacio__foto">
+            <div>
+              <p class="estado__titulo">No encontramos monedas</p>
+              <p>Ninguno de los dos métodos detectó monedas en esta foto. Suele pasar cuando:</p>
+              <ul>
+                <li>el fondo no es una hoja blanca lisa,</li>
+                <li>la foto está muy lejos, muy cerca o desenfocada,</li>
+                <li>hay sombras fuertes o reflejos sobre las monedas.</li>
+              </ul>
+              <button type="button" class="boton" id="otra-vacia">Analizar otra foto</button>
+            </div>
+          </div>
+
+          <!-- Estado: error (archivo incompatible o falla del servidor) -->
           <div class="fallo" data-vista="error" hidden role="alert">
-            <p class="fallo__titulo">No se pudo analizar la foto</p>
+            <p class="estado__titulo" id="titulo-error">No se pudo analizar la foto</p>
             <p class="fallo__texto" id="texto-error"></p>
             <button type="button" class="boton" id="reintentar">Probar con otra foto</button>
           </div>
@@ -146,14 +198,23 @@
       </div>
     </section>
 
-    <section class="resultados" id="resultados" aria-labelledby="titulo-resultados">
-      <div class="contenedor contenedor--angosto">
-        <h2 id="titulo-resultados">Qué tan bien cuenta</h2>
-        <p>Probamos los dos métodos con 917 fotos que no se usaron para entrenarlos. La tabla muestra en qué porcentaje de las fotos acertó el monto exacto, centavo por centavo.</p>
+    <section class="seccion seccion--gris" id="rendimiento" aria-labelledby="titulo-rendimiento">
+      <div class="contenedor contenedor--medio">
+        <h2 id="titulo-rendimiento">Rendimiento de nuestros modelos</h2>
+        <p>Probamos los dos métodos con 917 fotos que no se usaron para entrenarlos. Cada porcentaje es la parte de las fotos en las que el método acertó el monto exacto, centavo por centavo. No es la exactitud (accuracy), la precisión ni el mAP del detector: basta una moneda mal contada para que la foto cuente como error.</p>
+        <div class="grafico" aria-hidden="true">
+          <p class="grafico__leyenda">
+            <span><i class="muestra muestra--yolo"></i>YOLO</span>
+            <span><i class="muestra muestra--clasico"></i>Visión clásica</span>
+          </p>
+          <div class="grafico__filas" id="grafico"></div>
+        </div>
         <div class="tabla-scroll">
-          <table class="tabla-resultados">
+          <!-- Única fuente de los datos: el gráfico de arriba se dibuja leyendo esta tabla -->
+          <table class="tabla-resultados" id="tabla-rendimiento">
+            <caption class="oculto">Porcentaje de fotos con el monto exacto, por situación y método</caption>
             <thead>
-              <tr><th scope="col">Situación</th><th scope="col">Fotos</th><th scope="col">YOLO</th><th scope="col">Clásico</th></tr>
+              <tr><th scope="col">Situación</th><th scope="col">Fotos</th><th scope="col">YOLO</th><th scope="col">Visión clásica</th></tr>
             </thead>
             <tbody>
               <tr><th scope="row">Monedas separadas, como en el entrenamiento</th><td>365</td><td class="gana">100,0 %</td><td>95,1 %</td></tr>
@@ -164,12 +225,12 @@
             </tbody>
           </table>
         </div>
-        <p class="nota">Las dos últimas filas usan las mismas 365 fotos de la primera, alteradas a propósito. YOLO es una red neuronal de detección (YOLO11n); el clásico busca círculos y los clasifica por tamaño y color. Por eso la página muestra los dos: cuando no coinciden, conviene revisar la foto.</p>
+        <p class="nota">Las dos últimas filas reutilizan las mismas 365 fotos de la primera, modificadas a propósito. YOLO es una red neuronal de detección (YOLO11n); la visión clásica busca círculos y los clasifica por tamaño y color. Por eso la página muestra los dos: cuando no coinciden, conviene revisar la foto.</p>
       </div>
     </section>
 
-    <section class="preguntas" id="preguntas" aria-labelledby="titulo-preguntas">
-      <div class="contenedor contenedor--angosto">
+    <section class="seccion" id="preguntas" aria-labelledby="titulo-preguntas">
+      <div class="contenedor contenedor--medio">
         <h2 id="titulo-preguntas">Preguntas frecuentes</h2>
         <details>
           <summary>¿Funciona con soles peruanos u otras monedas?</summary>
@@ -177,7 +238,7 @@
         </details>
         <details>
           <summary>¿Por qué tiene que ser sobre papel blanco?</summary>
-          <p>Todas las fotos con las que aprendió tenían fondo blanco liso. El método clásico, además, separa las monedas del fondo comparándolas con el blanco del papel. Una servilleta arrugada, una mesa de madera o una bandeja de color pueden confundirlo.</p>
+          <p>Todas las fotos con las que aprendió tenían fondo blanco liso. La visión clásica, además, separa las monedas del fondo comparándolas con el blanco del papel. Una servilleta arrugada, una mesa de madera o una bandeja de color pueden confundirlo.</p>
         </details>
         <details>
           <summary>¿Por qué importa la distancia de la foto?</summary>
@@ -185,7 +246,7 @@
         </details>
         <details>
           <summary>¿Por qué aparecen dos resultados?</summary>
-          <p>Son dos formas distintas de contar. YOLO acierta más cuando la foto se parece a las del entrenamiento; el clásico aguanta mejor los cambios de luz y el desenfoque. Si los dos dan el mismo total, puedes confiar más en él.</p>
+          <p>Son dos formas distintas de contar. YOLO acierta más cuando la foto se parece a las del entrenamiento; la visión clásica aguanta mejor los cambios de luz y el desenfoque. Que los dos coincidan es una buena señal, pero no garantiza que el conteo sea correcto: revisa las marcas sobre la foto.</p>
         </details>
         <details>
           <summary>¿Qué pasa con mi foto?</summary>
@@ -199,31 +260,33 @@
           <summary>Mi foto de iPhone no se abre</summary>
           <p>Algunos navegadores no leen el formato HEIC. En el iPhone, ve a Ajustes, Cámara, Formatos y elige «Más compatible», o toma la foto desde el botón «Tomar una foto» de esta página.</p>
         </details>
-      </div>
-    </section>
 
-    <section class="aviso-legal" aria-labelledby="titulo-aviso">
-      <div class="contenedor contenedor--angosto">
-        <h2 id="titulo-aviso">Antes de usarlo</h2>
-        <ul>
-          <li>Es un proyecto académico del curso Procesamiento de Imágenes 2026-2, hecho para demostrar la idea. No reemplaza contar la caja a mano.</li>
-          <li>Las cifras de la tabla se midieron con fotos del dataset. Con otra cámara, otra luz u otras monedas el resultado puede ser peor.</li>
-          <li>Los modelos se entrenaron con el dataset <a href="https://www.kaggle.com/datasets/lgmoneda/br-coins">Brazilian Coins</a> (licencia CC BY-NC-SA 4.0), que no permite uso comercial.</li>
-        </ul>
+        <aside class="aviso-legal" aria-labelledby="titulo-aviso">
+          <h3 id="titulo-aviso">Antes de usarlo</h3>
+          <ul>
+            <li>Es un proyecto académico del curso Procesamiento de Imágenes 2026-2, hecho para demostrar la idea. No reemplaza contar la caja a mano.</li>
+            <li>Las cifras de rendimiento se midieron con fotos del dataset. Con otra cámara, otra luz u otras monedas el resultado puede ser peor.</li>
+            <li>Los modelos se entrenaron con el dataset <a href="https://www.kaggle.com/datasets/lgmoneda/br-coins">Brazilian Coins</a> (licencia CC BY-NC-SA 4.0), que no permite uso comercial. La foto de ejemplo también es de ese dataset.</li>
+          </ul>
+        </aside>
       </div>
     </section>
   </main>
 
   <footer class="pie">
     <div class="contenedor pie__fila">
-      <a class="marca marca--pie" href="#inicio"><img src="/static/img/logo.svg" alt="" width="28" height="28"><span>CoinCounter</span></a>
+      <div class="pie__marca">
+        <a class="marca" href="#inicio"><img src="/static/img/logo.svg" alt="" width="30" height="30"><span>CoinCounter</span></a>
+        <p>Cuenta monedas brasileñas en una foto con dos métodos de visión por computadora. Proyecto académico del curso Procesamiento de Imágenes 2026-2.</p>
+      </div>
       <nav aria-label="Pie de página">
-        <a href="#como">Cómo tomar la foto</a>
-        <a href="#resultados">Resultados</a>
+        <a href="#como">Cómo funciona</a>
+        <a href="#rendimiento">Rendimiento</a>
         <a href="#preguntas">Preguntas</a>
         <a href="https://github.com/sbsnnnn/CoinCounter">Código en GitHub</a>
       </nav>
     </div>
+    <p class="contenedor pie__licencia">Modelos y foto de ejemplo basados en el dataset <a href="https://www.kaggle.com/datasets/lgmoneda/br-coins">Brazilian Coins</a>, licencia CC BY-NC-SA 4.0: solo uso no comercial.</p>
     <img class="pie__montanas" src="/static/img/montanas.svg" alt="" aria-hidden="true">
   </footer>
 

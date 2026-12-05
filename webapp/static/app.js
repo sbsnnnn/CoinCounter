@@ -1,9 +1,19 @@
 // CoinCounter: subir o tomar una foto, comprimirla en el navegador, enviarla y mostrar el resultado.
 const LIMITE_MB = 15;
 const LADO_MAX = 1600;        // px: el servidor la reduce a 640 × 480; 1600 deja margen y pesa ~300 KB
-const COLORES = { "5c": "#b4643c", "10c": "#c79a2c", "25c": "#8a6d1f", "50c": "#6b7480", "1R": "#08806a" };
-const NOMBRES = { "5c": "5 centavos", "10c": "10 centavos", "25c": "25 centavos", "50c": "50 centavos", "1R": "1 real" };
-const VALOR = { "5c": 5, "10c": 10, "25c": 25, "50c": 50, "1R": 100 };
+
+// Única fuente de datos de las monedas: nombre, valor, diámetro y metal. Los colores de leyenda son los
+// tokens --den-* de estilos.css y los de las monedas dibujadas salen de sus mallas (monedas.js).
+const DENOMINACIONES = {
+  "5c": { nombre: "5 centavos", corto: "5c", valor: 5, mm: 22, metal: "cobre", palabra: "bronce" },
+  "10c": { nombre: "10 centavos", corto: "10c", valor: 10, mm: 20, metal: "dorada", palabra: "dorado" },
+  "25c": { nombre: "25 centavos", corto: "25c", valor: 25, mm: 25, metal: "dorada", palabra: "dorado" },
+  "50c": { nombre: "50 centavos", corto: "50c", valor: 50, mm: 23, metal: "plateada", palabra: "bronce" },
+  "1R": { nombre: "1 real", corto: "R$ 1", valor: 100, mm: 27, metal: "bimetálica", palabra: "dorado" },
+};
+const ORDEN = Object.keys(DENOMINACIONES);
+const colorDe = (den) => `var(--den-${den})`;
+const METODOS = { yolo: "YOLO", clasico: "visión clásica" };
 
 const $ = (id) => document.getElementById(id);
 const herramienta = $("herramienta");
@@ -11,34 +21,62 @@ const zona = $("zona");
 let respuesta = null;
 let metodo = "yolo";
 
-const reales = (c) => "R$ " + (c / 100).toFixed(2).replace(".", ",");
+const reales = (c) => "R$\u00a0" + (c / 100).toFixed(2).replace(".", ",");
+const monedasTexto = (n) => (n === 1 ? "1 moneda" : `${n} monedas`);
+const escapar = (s) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
 function mostrar(vista) {
   herramienta.dataset.estado = vista;
   herramienta.querySelectorAll("[data-vista]").forEach((el) => { el.hidden = el.dataset.vista !== vista; });
 }
 
-function error(texto) {
+function error(titulo, texto) {
+  $("titulo-error").textContent = titulo;
   $("texto-error").textContent = texto;
   mostrar("error");
 }
 
-// La cámara solo se ofrece en equipos táctiles: en escritorio "capture" abriría el selector de archivos igual
-if (window.matchMedia("(pointer: coarse)").matches) $("boton-camara").hidden = false;
+const etapa = (nombre, estado) => { herramienta.querySelector(`[data-etapa="${nombre}"]`).dataset.estado = estado; };
 
+// La cámara solo se ofrece en equipos táctiles: en escritorio "capture" abriría el selector de archivos igual
+if (window.matchMedia("(pointer: coarse)").matches) $("tomar").hidden = false;
+$("elegir").addEventListener("click", () => $("archivo").click());
+$("tomar").addEventListener("click", () => $("camara").click());
 for (const id of ["archivo", "camara"]) {
   $(id).addEventListener("change", (e) => { if (e.target.files[0]) procesar(e.target.files[0]); e.target.value = ""; });
 }
-["dragenter", "dragover"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.add("encima"); }));
-["dragleave", "drop"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.remove("encima"); }));
-zona.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) procesar(f); });
+
+// Arrastrar: la zona cambia de aspecto y de texto mientras el archivo está encima
+const tituloZona = $("zona-titulo").textContent;
+const encima = (si) => {
+  zona.classList.toggle("encima", si);
+  $("zona-titulo").textContent = si ? "Suelta la foto para analizarla" : tituloZona;
+};
+["dragenter", "dragover"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); encima(true); }));
+zona.addEventListener("dragleave", (e) => { if (!zona.contains(e.relatedTarget)) encima(false); });
+zona.addEventListener("drop", (e) => {
+  e.preventDefault();
+  encima(false);
+  const f = e.dataTransfer.files[0];
+  if (f) procesar(f);
+});
 document.addEventListener("paste", (e) => {
   const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/"));
   if (f && herramienta.dataset.estado === "inicio") procesar(f);
 });
-$("otra").addEventListener("click", () => mostrar("inicio"));
-$("reintentar").addEventListener("click", () => mostrar("inicio"));
-document.querySelectorAll(".pestana").forEach((b) => b.addEventListener("click", () => { metodo = b.dataset.metodo; pintar(); }));
+for (const id of ["otra", "otra-vacia", "reintentar"]) $(id).addEventListener("click", () => mostrar("inicio"));
+document.querySelectorAll(".metodo").forEach((b) => b.addEventListener("click", () => { metodo = b.dataset.metodo; pintar(); }));
+
+// Foto de ejemplo del dataset: pasa por el mismo camino que una foto subida (compresión, servidor y modelos)
+$("ejemplo").addEventListener("click", async () => {
+  try {
+    const r = await fetch("/static/img/ejemplo.jpg");
+    if (!r.ok) throw new Error();
+    procesar(new File([await r.blob()], "foto-de-ejemplo.jpg", { type: "image/jpeg" }));
+  } catch {
+    error("No se pudo cargar la foto de ejemplo", "Revisa tu conexión e inténtalo otra vez.");
+  }
+});
 
 async function comprimir(archivo) {
   // createImageBitmap respeta la orientación EXIF del celular; el canvas la "hornea" en el JPEG
@@ -54,76 +92,137 @@ async function comprimir(archivo) {
 
 async function procesar(archivo) {
   if (!archivo.type.startsWith("image/") && !/\.(heic|heif)$/i.test(archivo.name)) {
-    return error("El archivo no es una imagen. Sube una foto JPG, PNG o WebP.");
+    return error("Este archivo no es compatible", "No es una imagen. Sube una foto JPG, PNG o WebP.");
   }
   if (archivo.size > LIMITE_MB * 1024 * 1024) {
-    return error(`La foto pesa ${(archivo.size / 1048576).toFixed(1)} MB y el máximo es ${LIMITE_MB} MB. Tómala con menos resolución o recórtala.`);
+    return error("La foto es demasiado pesada",
+      `Pesa ${(archivo.size / 1048576).toFixed(1).replace(".", ",")} MB y el máximo es ${LIMITE_MB} MB. Tómala con menos resolución o recórtala.`);
   }
+  $("nombre-archivo").textContent = `${archivo.name} (${(archivo.size / 1048576).toFixed(1).replace(".", ",")} MB)`;
+  $("vista-previa").hidden = true;
+  $("texto-lento").hidden = true;
+  etapa("preparar", "activo");
+  etapa("analizar", "pendiente");
+  mostrar("analizando");
   let foto;
   try {
     foto = await comprimir(archivo);
   } catch {
-    return error("Tu navegador no pudo abrir esta foto. Si es HEIC (iPhone), cámbiala a JPG o usa «Tomar una foto».");
+    return error("Este archivo no es compatible",
+      "Tu navegador no pudo abrir esta foto. Si es HEIC (iPhone), cámbiala a JPG o usa «Tomar una foto».");
   }
-  $("vista-previa").src = URL.createObjectURL(foto);
-  $("texto-cargando").textContent = "Contando monedas…";
-  mostrar("analizando");
-  const lento = setTimeout(() => { $("texto-cargando").textContent = "El servidor estaba dormido y está arrancando. Puede tardar hasta un minuto…"; }, 6000);
+  const previa = URL.createObjectURL(foto);
+  $("vista-previa").src = previa;
+  $("vista-previa").hidden = false;
+  etapa("preparar", "hecho");
+  etapa("analizar", "activo");
+  const lento = setTimeout(() => { $("texto-lento").hidden = false; }, 6000);
   const datos = new FormData();
   datos.append("foto", foto, "foto.jpg");
   try {
     const r = await fetch("/api/analizar", { method: "POST", body: datos, signal: AbortSignal.timeout(120000) });
     const cuerpo = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(cuerpo.detail || `El servidor respondió con el error ${r.status}.`);
+    if (!r.ok) {
+      // 400 y 413: el problema es la foto; el resto, del servidor
+      const titulo = r.status === 400 || r.status === 413 ? "Este archivo no es compatible" : "No se pudo analizar la foto";
+      return error(titulo, cuerpo.detail || `El servidor respondió con el error ${r.status}. Inténtalo otra vez.`);
+    }
     respuesta = cuerpo;
+    const src = "data:image/jpeg;base64," + cuerpo.imagen.jpeg_base64;
+    if (Object.values(cuerpo.metodos).every((m) => m.cantidad === 0)) {
+      $("foto-vacia").src = src;
+      return mostrar("vacio");
+    }
     metodo = "yolo";
-    $("foto-resultado").src = "data:image/jpeg;base64," + cuerpo.imagen.jpeg_base64;
+    $("foto-resultado").src = src;
     pintar();
     mostrar("resultado");
   } catch (e) {
-    const msg = e.name === "TimeoutError" ? "El servidor tardó demasiado en responder. Inténtalo otra vez en un momento."
-      : e instanceof TypeError ? "No hay conexión con el servidor. Revisa tu internet e inténtalo otra vez."
-      : e.message;
-    error(msg);
+    error("No se pudo analizar la foto", e.name === "TimeoutError"
+      ? "El servidor tardó demasiado en responder. Inténtalo otra vez en un momento."
+      : "No hay conexión con el servidor. Revisa tu internet e inténtalo otra vez.");
   } finally {
     clearTimeout(lento);
-    URL.revokeObjectURL($("vista-previa").src);
+    URL.revokeObjectURL(previa);
   }
+}
+
+// Cómo se comparan los dos métodos: mismo monto y mismas monedas, mismo monto con otras, o montos distintos
+function acuerdo(y, c) {
+  if (y.total_centavos !== c.total_centavos) {
+    return ["monto", "Los métodos no coinciden",
+      `YOLO suma ${reales(y.total_centavos)} y la visión clásica ${reales(c.total_centavos)}. Revisa las marcas en la foto o cuenta a mano.`];
+  }
+  if (ORDEN.some((k) => y.por_denominacion[k] !== c.por_denominacion[k])) {
+    return ["denominaciones", "Mismo monto, distintas monedas",
+      "Los dos suman lo mismo, pero no reconocen las mismas denominaciones. Revisa las marcas en la foto."];
+  }
+  return ["coincide", "Los dos métodos coinciden",
+    "Mismo monto y mismas monedas. Es una buena señal, pero no garantiza que el conteo sea correcto: revisa las marcas."];
 }
 
 function pintar() {
   const m = respuesta.metodos[metodo];
-  document.querySelectorAll(".pestana").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.metodo === metodo)));
+  document.querySelectorAll(".metodo").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.metodo === metodo)));
+  for (const k of ["yolo", "clasico"]) {
+    const d = respuesta.metodos[k];
+    $(`dato-${k}`).textContent = `${reales(d.total_centavos)}, ${monedasTexto(d.cantidad)}`;
+  }
 
-  const svg = $("marcas");
-  svg.innerHTML = m.monedas.map(({ clase, caja: [x1, y1, x2, y2] }) => {
-    const c = COLORES[clase];
+  // YOLO entrega cajas; la visión clásica, círculos (su caja es el cuadrado que envuelve al círculo)
+  $("marcas").innerHTML = m.monedas.map(({ clase, caja: [x1, y1, x2, y2] }) => {
+    const c = colorDe(clase);
+    const forma = metodo === "yolo"
+      ? `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="3" style="stroke:${c}"/>`
+      : `<circle cx="${(x1 + x2) / 2}" cy="${(y1 + y2) / 2}" r="${(x2 - x1) / 2}" style="stroke:${c}"/>`;
+    const texto = DENOMINACIONES[clase].corto;
     const ty = y1 > 24 ? y1 - 22 : y2;
-    return `<g class="marca-moneda"><rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="4" stroke="${c}"/>`
-      + `<rect x="${x1}" y="${ty}" width="${clase.length * 10 + 12}" height="22" rx="3" fill="${c}" stroke="${c}"/>`
-      + `<text x="${x1 + 6}" y="${ty + 16}">${clase}</text></g>`;
+    return `<g class="marca-moneda">${forma}<rect class="etiqueta" x="${x1}" y="${ty}" width="${texto.length * 9 + 12}" height="21" rx="3" style="fill:${c}"/>`
+      + `<text x="${x1 + 6}" y="${ty + 16}">${texto}</text></g>`;
   }).join("");
+  $("leyenda-marcas").textContent = metodo === "yolo"
+    ? "Cajas: monedas que detectó YOLO, con el color de su denominación."
+    : "Círculos: monedas que detectó la visión clásica, con el color de su denominación.";
 
   $("total").textContent = reales(m.total_centavos);
-  $("cantidad").textContent = m.cantidad === 1 ? "1 moneda" : `${m.cantidad} monedas`;
-  $("desglose").innerHTML = Object.entries(m.por_denominacion).map(([k, n]) =>
-    `<tr class="${n ? "" : "cero"}"><td><span class="punto" style="background:${COLORES[k]}"></span>${NOMBRES[k]}</td>`
-    + `<td>${n}</td><td>${reales(n * VALOR[k])}</td></tr>`).join("");
+  $("cantidad").textContent = m.cantidad;
+  $("cantidad-etiqueta").textContent = m.cantidad === 1 ? "moneda" : "monedas";
+  $("desglose").innerHTML = ORDEN.map((k) => {
+    const n = m.por_denominacion[k];
+    return `<tr class="${n ? "" : "cero"}"><td><span class="den"><span class="indicador" style="background:${colorDe(k)}"></span>${DENOMINACIONES[k].nombre}</span></td>`
+      + `<td>${n}</td><td>${reales(n * DENOMINACIONES[k].valor)}</td></tr>`;
+  }).join("");
 
-  const otro = metodo === "yolo" ? "clasico" : "yolo";
-  const nombreOtro = otro === "yolo" ? "YOLO" : "el método clásico";
-  const t2 = respuesta.metodos[otro].total_centavos;
-  const comp = $("comparacion");
-  comp.classList.toggle("difiere", t2 !== m.total_centavos);
-  comp.textContent = t2 === m.total_centavos
-    ? `${nombreOtro[0].toUpperCase() + nombreOtro.slice(1)} da el mismo total.`
-    : `${nombreOtro[0].toUpperCase() + nombreOtro.slice(1)} da ${reales(t2)}. Como no coinciden, revisa las marcas en la foto o cuenta a mano.`;
-  $("avisos").innerHTML = respuesta.advertencias.map((a) => `<li>${a.replace(/</g, "&lt;")}</li>`).join("");
+  const [tipo, titulo, texto] = acuerdo(respuesta.metodos.yolo, respuesta.metodos.clasico);
+  $("acuerdo").dataset.tipo = tipo;
+  $("acuerdo-titulo").textContent = titulo;
+  $("acuerdo-texto").textContent = texto;
+  $("avisos").innerHTML = respuesta.advertencias.map((a) => `<li>${escapar(a)}</li>`).join("");
 }
 
-// ---- Cabecera: sombra solo al bajar, para que no corte el hero ------------------------------
+// ---- Cabecera: sombra al bajar y menú plegable en pantallas angostas ---------------------------
 const cabecera = document.querySelector(".cabecera");
 addEventListener("scroll", () => cabecera.classList.toggle("con-sombra", scrollY > 4), { passive: true });
+const menu = $("menu");
+const botonMenu = $("menu-boton");
+const abrirMenu = (si) => { menu.classList.toggle("abierto", si); botonMenu.setAttribute("aria-expanded", String(si)); };
+botonMenu.addEventListener("click", () => abrirMenu(!menu.classList.contains("abierto")));
+menu.addEventListener("click", (e) => { if (e.target.closest("a")) abrirMenu(false); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && menu.classList.contains("abierto")) { abrirMenu(false); botonMenu.focus(); }
+});
+matchMedia("(min-width: 861px)").addEventListener("change", () => abrirMenu(false));
+
+// ---- Rendimiento: el gráfico se dibuja leyendo la tabla, que es la única fuente de las cifras --------
+$("grafico").innerHTML = [...$("tabla-rendimiento").tBodies[0].rows].map((fila) => {
+  const [, yolo, clasico] = [...fila.cells].slice(1).map((td) => td.textContent.trim());
+  const barra = (clase, nombre, texto) => {
+    const v = parseFloat(texto.replace(",", "."));
+    return `<div class="grafico__barra" title="${nombre}: ${texto}"><i class="barra--${clase}" style="--v:${v}"></i>${texto}</div>`;
+  };
+  return `<div class="grafico__fila"><p>${escapar(fila.cells[0].textContent)}</p><div class="grafico__barras">`
+    + barra("yolo", "YOLO", yolo) + barra("clasico", "Visión clásica", clasico) + "</div></div>";
+}).join("");
 
 // ---- Moneda animada del hero ------------------------------------------------------------------
 // Las mallas (vértices, triángulos, región y color de cada triángulo) vienen precalculadas en
@@ -131,13 +230,6 @@ addEventListener("scroll", () => cabecera.classList.toggle("con-sombra", scrollY
 // Aquí solo se dibujan y se anima el color de relleno: la geometría no cambia nunca.
 const NS = "http://www.w3.org/2000/svg";
 const REGIONES = ["aro", "campo", "relieve", "anillo", "filete", "franjas"];
-const MONEDAS = {
-  "5c": { nombre: "5 centavos", color: "bronce" },
-  "10c": { nombre: "10 centavos", color: "dorado" },
-  "25c": { nombre: "25 centavos", color: "dorado" },
-  "50c": { nombre: "50 centavos", color: "bronce" },
-  "1R": { nombre: "1 real", color: "dorado" },
-};
 const animationConfig = {
   interval: 300,               // ms entre ciclos
   transitionDuration: 770,     // ms que dura cada cambio de tono
@@ -247,20 +339,44 @@ function crearMoneda(contenedor, den, config = animationConfig) {
   };
 }
 
+// Moneda simplificada (selector): dodecágono con un anillo y un abanico de triángulos en dos tonos.
+// Los tonos salen de la malla detallada de la misma moneda (aro y campo), así no hay otra paleta que mantener.
+function monedaSimple(den) {
+  const { r, c, p } = MALLAS[den];
+  const tonos = (region) => {
+    const cols = c.filter((_, i) => r[i] === region).map((k) => p[k]).sort((a, b) => hexAOklab(a)[0] - hexAOklab(b)[0]);
+    return [cols[Math.floor(cols.length * 0.75)], cols[Math.floor(cols.length * 0.3)]];   // [claro, oscuro]
+  };
+  const [aroClaro, aroOscuro] = tonos(0);
+  const [campoClaro, campoOscuro] = tonos(1);
+  const punto = (rr, grados) => [50 + rr * Math.cos((grados * Math.PI) / 180), 50 + rr * Math.sin((grados * Math.PI) / 180)].map((x) => x.toFixed(1)).join(",");
+  const tri = (a, b, d, col) => `<polygon points="${a} ${b} ${d}" fill="${col}" stroke="${col}" stroke-width="0.5"/>`;
+  let s = "";
+  for (let i = 0; i < 12; i++) {
+    const [f0, f1, d0, d1] = [punto(48, 15 + 30 * i), punto(48, 45 + 30 * i), punto(32, 30 * i), punto(32, 30 * i + 30)];
+    s += tri(f0, f1, d1, i % 2 ? aroClaro : aroOscuro) + tri(f0, d1, d0, i % 2 ? aroOscuro : aroClaro);
+    s += tri("50,50", d0, d1, Math.floor(i / 3) % 2 ? campoClaro : campoOscuro);
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+}
+
 // Hero: una moneda a la vez; cambia sola cada 5 s salvo que la pausen o elijan una
-const ORDEN = Object.keys(MONEDAS);
-const svgMoneda = $("moneda");
+const contenedorMoneda = $("moneda");
 const arte = $("arte");
 const palabra = $("palabra");
 const quieto = !animationConfig.enabled;
 let moneda = null;
 let actual = 0;
 
+$("selector").innerHTML = ORDEN.map((den) =>
+  `<button type="button" class="selector__moneda" data-den="${den}" aria-pressed="false" aria-label="${DENOMINACIONES[den].nombre}">`
+  + `${monedaSimple(den)}<span>${DENOMINACIONES[den].corto}</span></button>`).join("");
+
 function dibujar(den) {
   moneda?.destruir();
-  moneda = crearMoneda(svgMoneda, den);
-  svgMoneda.setAttribute("aria-label", `Moneda de ${MONEDAS[den].nombre} dibujada con triángulos`);
-  palabra.dataset.color = MONEDAS[den].color;
+  moneda = crearMoneda(contenedorMoneda, den);
+  contenedorMoneda.setAttribute("aria-label", `Moneda de ${DENOMINACIONES[den].nombre} dibujada con triángulos`);
+  palabra.dataset.color = DENOMINACIONES[den].palabra;
   document.querySelectorAll(".selector__moneda").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.den === den)));
 }
 
@@ -286,3 +402,11 @@ document.querySelectorAll(".selector__moneda").forEach((b) => b.addEventListener
 
 dibujar(ORDEN[actual]);
 setInterval(() => { if (!detenido && !pausado && visible && !document.hidden) mostrarMoneda(actual + 1, true); }, 5000);
+
+// Monedas reconocidas: las mismas mallas del hero, en miniatura, quietas y a escala por su diámetro
+$("denominaciones").innerHTML = ORDEN.map((den) => {
+  const d = DENOMINACIONES[den];
+  return `<li><div class="moneda" data-den="${den}" style="--mm:${d.mm}"></div><strong>${d.nombre}</strong><span>${d.metal}, ${d.mm} mm</span></li>`;
+}).join("");
+const quietas = { ...animationConfig, enabled: false };
+document.querySelectorAll("#denominaciones .moneda").forEach((el) => crearMoneda(el, el.dataset.den, quietas));

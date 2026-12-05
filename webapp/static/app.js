@@ -295,7 +295,7 @@ document.querySelectorAll(".selector__moneda").forEach((b) => b.addEventListener
   mostrarMoneda(ORDEN.indexOf(b.dataset.den), true);
 }));
 
-document.fonts.ready.then(() => {
+document.fonts.load("700 1em Montserrat").catch(() => {}).then(() => {
   dibujar(ORDEN[actual]);
   if (quieto) return;
   setInterval(() => {                                   // cada triángulo cambia de tono, en promedio, cada ~3,5 s

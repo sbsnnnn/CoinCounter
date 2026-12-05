@@ -1,16 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<polygon points="-150,200 116,79 116,200" fill="#585e65"/>
-<polygon points="116,79 435,200 116,200" fill="#393d42"/>
-<polygon points="189,200 396,35 396,200" fill="#20ddb5"/>
-<polygon points="396,35 713,200 396,200" fill="#17a385"/>
-<polygon points="477,200 786,25 786,200" fill="#c3734b"/>
-<polygon points="786,25 1101,200 786,200" fill="#995533"/>
-<polygon points="781,200 1008,51 1008,200" fill="#454a4f"/>
-<polygon points="1008,51 1227,200 1008,200" fill="#26292c"/>
-<polygon points="984,200 1236,49 1236,200" fill="#d9b150"/>
-<polygon points="1236,49 1480,200 1236,200" fill="#be9329"/>
-<polygon points="1272,200 1511,79 1511,200" fill="#0e8a71"/>
-<polygon points="1511,79 1734,200 1511,200" fill="#084e3f"/>
-<polygon points="1520,200 1849,10 1849,200" fill="#d0d3d8"/>
-<polygon points="1849,10 2130,200 1849,200" fill="#abb2ba"/>
+<polygon points="-150,200 105,30 105,200" fill="#585e65"/>
+<polygon points="105,30 314,200 105,200" fill="#393d42"/>
+<polygon points="57,200 384,25 384,200" fill="#20ddb5"/>
+<polygon points="384,25 666,200 384,200" fill="#17a385"/>
+<polygon points="326,200 507,11 507,200" fill="#c3734b"/>
+<polygon points="507,11 779,200 507,200" fill="#995533"/>
+<polygon points="531,200 822,57 822,200" fill="#454a4f"/>
+<polygon points="822,57 1105,200 822,200" fill="#26292c"/>
+<polygon points="792,200 1128,77 1128,200" fill="#d9b150"/>
+<polygon points="1128,77 1450,200 1128,200" fill="#be9329"/>
+<polygon points="1076,200 1314,92 1314,200" fill="#0e8a71"/>
+<polygon points="1314,92 1625,200 1314,200" fill="#084e3f"/>
+<polygon points="1337,200 1575,56 1575,200" fill="#d0d3d8"/>
+<polygon points="1575,56 1947,200 1575,200" fill="#abb2ba"/>
+<polygon points="1703,200 1978,17 1978,200" fill="#e58e69"/>
+<polygon points="1978,17 2355,200 1978,200" fill="#db6331"/>
 </svg>

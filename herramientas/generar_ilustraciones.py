@@ -50,19 +50,44 @@ patron("patron-oscuro", ["#373b3f", "#3a3e42", "#34383c", "#3d4145", "#393d41", 
 patron("patron-menta", ["#08806a", "#0a856e", "#077a65", "#0b8a72", "#097d68", "#06765f"])
 
 
-# Logo: la casita de Splitwise (pentágono partido en caras) con una C blanca que se sale por abajo, como su S
-r, grosor = 18, 11
-cx, cy = 27, 80
-a0, a1 = math.radians(45), math.radians(315)                  # la C abre hacia la derecha
-arco = (f"M {cx + r * math.cos(a0):.1f} {cy - r * math.sin(a0):.1f} "
-        f"A {r} {r} 0 1 0 {cx + r * math.cos(a1):.1f} {cy - r * math.sin(a1):.1f}")
-logo = f"""<defs><clipPath id="casa"><polygon points="50,4 94,28 94,98 6,98 6,28"/></clipPath></defs>
-<polygon points="6,28 50,4 94,28 50,52" fill="#a8e6d6"/>
-<polygon points="6,28 50,52 6,76" fill="#1cc29f"/>
-<polygon points="50,52 94,28 94,76" fill="#5b6168"/>
-<polygon points="6,76 50,52 94,76 94,98 6,98" fill="#373b3f"/>
-<path d="{arco}" fill="none" stroke="#fff" stroke-width="{grosor}" clip-path="url(#casa)"/>"""
-(DESTINO / "logo.svg").write_text(svg(100, 102, logo, 'role="img" aria-label="CoinCounter"'), encoding="utf-8")
+# Logo: cubo isométrico con malla de triángulos; C en la cara izquierda y pila de monedas en la derecha,
+# cada una dibujada en coordenadas de su cara (0..100) y llevada a la cara con una matriz afín
+CARAS = {  # origen, eje u, eje v (en unidades del SVG de 100 × 100) y tonos de la malla
+    "sup": ((50, 6), (38, 22), (-38, 22), ["#a8ecd8", "#b9f1e1", "#9fe5d0", "#c4f4e6"]),
+    "izq": ((12, 28), (38, 22), (0, 44), ["#17a582", "#1bae8a", "#139577", "#1fb790"]),
+    "der": ((50, 50), (38, -22), (0, 44), ["#3a3f44", "#43484d", "#34393e", "#4b5055"]),
+}
+
+
+def cara(nombre, n=4):
+    (ox, oy), (ux, uy), (vx, vy), tonos = CARAS[nombre]
+    a = lambda u, v: f"{ox + ux * u + vx * v:.2f},{oy + uy * u + vy * v:.2f}"
+    out = []
+    for i in range(n):
+        for k in range(n):
+            u0, u1, v0, v1 = i / n, (i + 1) / n, k / n, (k + 1) / n
+            for tri in ((a(u0, v0), a(u1, v0), a(u1, v1)), (a(u0, v0), a(u1, v1), a(u0, v1))):
+                col = tonos[rng.integers(len(tonos))]
+                out.append(f'<polygon points="{" ".join(tri)}" fill="{col}" stroke="{col}" stroke-width="0.3"/>')
+    return "\n".join(out)
+
+
+def matriz(nombre):
+    (ox, oy), (ux, uy), (vx, vy), _ = CARAS[nombre]
+    return f"matrix({ux / 100} {uy / 100} {vx / 100} {vy / 100} {ox} {oy})"
+
+
+r, a0, a1 = 27, math.radians(48), math.radians(312)
+letra_c = (f'<path d="M {50 + r * math.cos(a0):.1f} {50 - r * math.sin(a0):.1f} A {r} {r} 0 1 0 '
+           f'{50 + r * math.cos(a1):.1f} {50 - r * math.sin(a1):.1f}" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="butt"/>')
+pila = "".join(  # tres monedas apiladas vistas de canto: cuerpo blanco y una línea oscura entre cada una
+    f'<path d="M 24 {y} v 12 a 26 8 0 0 0 52 0 v -12" fill="#fff"/>'
+    f'<path d="M 24 {y + 12} a 26 8 0 0 0 52 0" fill="none" stroke="#3a3f44" stroke-width="3"/>'
+    for y in (64, 50, 36)) + '<ellipse cx="50" cy="36" rx="26" ry="8" fill="#fff"/>'
+logo = "\n".join([cara("sup"), cara("izq"), cara("der"),
+                  f'<g transform="{matriz("izq")}">{letra_c}</g>',
+                  f'<g transform="{matriz("der")}">{pila}</g>'])
+(DESTINO / "logo.svg").write_text(svg(100, 100, logo, 'role="img" aria-label="CoinCounter"'), encoding="utf-8")
 
 
 # Pie de página: montañas anchas y bajas; cada una con cara iluminada y cara en sombra, como Splitwise

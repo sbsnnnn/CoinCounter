@@ -86,7 +86,8 @@ a { color: var(--menta-oscura); }
 .hero__arte figcaption { margin-top: 0.4rem; font-weight: 700; color: var(--pizarra-2); }
 #moneda polygon { stroke-width: 0.6; transition: fill 0.9s ease, stroke 0.9s ease; }
 .hero__palabra { transition: color 0.6s ease; }
-.hero__palabra.bimetal { background: linear-gradient(100deg, #69717a 0 42%, #94700f 58%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero__palabra[data-color="bronce"] { color: #a4452a; }
+.hero__palabra[data-color="dorado"] { color: #9a6c00; }
 .selector { display: flex; gap: 0.35rem; margin: -0.2rem 0 1.3rem -0.4rem; }
 .selector__moneda { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .selector .ficha { width: 30px; height: 30px; transition: filter 0.3s, opacity 0.3s, transform 0.2s; }

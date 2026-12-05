@@ -59,7 +59,8 @@ a { color: var(--menta-oscura); }
 .boton--grande { min-height: 56px; padding: 0.9rem 2.4rem; font-size: 1.15rem; }
 
 /* Cabecera */
-.cabecera { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--borde); }
+.cabecera { position: sticky; top: 0; z-index: 10; background: #fff; transition: box-shadow 0.2s; }
+.cabecera.con-sombra { box-shadow: 0 1px 0 var(--borde), 0 4px 12px rgba(55, 59, 63, 0.06); }
 .cabecera__fila { display: flex; align-items: center; gap: 2rem; min-height: 68px; }
 .marca { display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--pizarra); font: 700 1.2rem "Montserrat", sans-serif; }
 .menu { display: flex; gap: 1.6rem; margin-left: auto; }
@@ -67,22 +68,37 @@ a { color: var(--menta-oscura); }
 .menu a:hover { color: var(--menta-oscura); }
 
 /* Hero sobre un fondo de triángulos tenues */
-.hero {
-  background-color: var(--gris);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='104'%3E%3Cpath d='M0 0L60 0L30 52Z' fill='%23eef0f1'/%3E%3Cpath d='M60 0L120 0L90 52Z' fill='%23f9fafa'/%3E%3Cpath d='M30 52L90 52L60 104Z' fill='%23eceff0'/%3E%3Cpath d='M60 0L90 52L30 52Z' fill='%23f3f4f5'/%3E%3Cpath d='M0 104L30 52L60 104Z' fill='%23f1f3f3'/%3E%3Cpath d='M60 104L90 52L120 104Z' fill='%23fafbfb'/%3E%3C/svg%3E");
-  padding: clamp(3rem, 7vw, 6rem) 0;
+.hero { position: relative; isolation: isolate; background: #fff; padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(3rem, 7vw, 6rem); }
+/* el patrón aparece de a poco desde la cabecera blanca: sin corte recto entre las dos */
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: url("img/patron-claro.svg") 0 0 / 180px auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%);
+  mask-image: linear-gradient(to bottom, transparent, #000 45%);
 }
 .hero__fila { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 3rem; }
 .hero h1 { font-size: clamp(2.3rem, 5vw, 3.5rem); letter-spacing: -0.01em; max-width: 15ch; }
 .hero__bajada { font-size: 1.2rem; max-width: 36ch; margin-bottom: 1.8rem; }
 .hero__nota { margin-top: 1rem; font-size: 0.92rem; color: var(--pizarra-2); max-width: 40ch; }
-.hero__arte { width: 100%; max-width: 520px; justify-self: center; }
+.hero__arte { width: 100%; max-width: 520px; justify-self: center; margin: 0; text-align: center; }
+.hero__arte svg { width: 100%; height: auto; transition: opacity 0.45s ease; }
+.hero__arte.saliendo svg { opacity: 0; }
+.hero__arte figcaption { margin-top: 0.4rem; font-weight: 700; color: var(--pizarra-2); }
+#moneda polygon { stroke-width: 0.6; transition: fill 0.9s ease, stroke 0.9s ease; }
+.hero__palabra { transition: color 0.6s ease; }
+.hero__palabra.bimetal { background: linear-gradient(100deg, #69717a 0 42%, #94700f 58%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.selector { display: flex; gap: 0.35rem; margin: -0.2rem 0 1.3rem -0.4rem; }
+.selector__moneda { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.selector .ficha { width: 30px; height: 30px; transition: filter 0.3s, opacity 0.3s, transform 0.2s; }
+.selector__moneda[aria-pressed="false"] .ficha { filter: grayscale(1); opacity: 0.45; }
+.selector__moneda:hover .ficha { opacity: 0.85; transform: scale(1.08); }
+.selector__moneda[aria-pressed="true"] .ficha { transform: scale(1.15); }
 
 /* Dos bandas de color, lado a lado */
 .bandas { display: grid; grid-template-columns: 1fr 1fr; }
 .banda { padding: clamp(3rem, 6vw, 4.5rem) 1.25rem; color: #fff; }
-.banda--oscura { background: var(--pizarra); }
-.banda--menta { background: var(--menta-oscura); }
+.banda--oscura { background: var(--pizarra) url("img/patron-oscuro.svg") 0 0 / 180px auto; }
+.banda--menta { background: var(--menta-oscura) url("img/patron-menta.svg") 0 0 / 180px auto; }
 .banda__interior { max-width: 480px; margin-inline: auto; }
 .banda h2 { color: #fff; }
 .pasos { margin: 1.5rem 0 0; padding: 0; list-style: none; counter-reset: paso; }
@@ -153,7 +169,7 @@ a { color: var(--menta-oscura); }
 .fallo__titulo { font: 700 1.3rem "Montserrat", sans-serif; color: var(--rojo); }
 
 /* Resultados del modelo */
-.resultados { background: var(--gris); padding: clamp(3.5rem, 7vw, 5rem) 0; }
+.resultados { background: var(--gris) url("img/patron-claro.svg") 0 0 / 180px auto; padding: clamp(3.5rem, 7vw, 5rem) 0; }
 .tabla-scroll { overflow-x: auto; margin: 1.5rem 0; }
 .tabla-resultados { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
 .tabla-resultados th, .tabla-resultados td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--borde); text-align: right; }
@@ -172,7 +188,7 @@ details[open] summary::after { content: "−"; }
 details p { margin-top: -0.2rem; padding-bottom: 0.6rem; max-width: 68ch; }
 
 .aviso-legal { padding: 0 0 clamp(3rem, 6vw, 4.5rem); }
-.aviso-legal .contenedor { border: 1px solid var(--borde); border-left: 6px solid var(--oro); border-radius: var(--radio); padding: 1.5rem 1.8rem; }
+.aviso-legal .contenedor { border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 2px 0 #c5cbd0, 0 2px 8px rgba(55, 59, 63, 0.05); padding: 1.5rem 1.8rem; }
 .aviso-legal h2 { font-size: 1.3rem; }
 .aviso-legal ul { margin: 0; padding-left: 1.2rem; }
 .aviso-legal li { margin-bottom: 0.5rem; }
@@ -184,18 +200,20 @@ details p { margin-top: -0.2rem; padding-bottom: 0.6rem; max-width: 68ch; }
 .pie nav a { color: var(--pizarra-2); text-decoration: none; font-weight: 700; font-size: 0.95rem; }
 .pie nav a:hover { color: var(--menta-oscura); }
 .marca--pie { font-size: 1.05rem; }
-.pie__montanas { width: 100%; height: clamp(90px, 13vw, 190px); object-fit: cover; object-position: bottom; }
+.pie__montanas { width: 100%; height: clamp(110px, 12vw, 180px); object-fit: cover; object-position: bottom; }
 
 @media (max-width: 860px) {
   .menu { display: none; }
   .cabecera__fila { justify-content: space-between; }
   .hero__fila { grid-template-columns: 1fr; text-align: center; }
   .hero h1, .hero__bajada, .hero__nota { margin-inline: auto; }
+  .selector { justify-content: center; margin-inline: auto; }
   .hero__arte { max-width: 300px; grid-row: 1; }
   .bandas { grid-template-columns: 1fr; }
   .resultado__cuerpo { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
+  #moneda polygon, .hero__arte svg, .hero__palabra, .selector .ficha { transition: none; }
   html { scroll-behavior: auto; }
   .girador { animation-duration: 3s; }
   .zona { transition: none; }

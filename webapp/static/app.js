@@ -120,3 +120,115 @@ function pintar() {
     : `${nombreOtro[0].toUpperCase() + nombreOtro.slice(1)} da ${reales(t2)}. Como no coinciden, revisa las marcas en la foto o cuenta a mano.`;
   $("avisos").innerHTML = respuesta.advertencias.map((a) => `<li>${a.replace(/</g, "&lt;")}</li>`).join("");
 }
+
+// ---- Cabecera: sombra solo al bajar, para que no corte el hero ------------------------------
+const cabecera = document.querySelector(".cabecera");
+addEventListener("scroll", () => cabecera.classList.toggle("con-sombra", scrollY > 4), { passive: true });
+
+// ---- Moneda animada del hero: malla de triángulos que titila, una denominación a la vez ------
+const PLATA = ["#eceef0", "#d3d8dc", "#bcc2c8", "#a3aab1"];
+const MONEDAS = {
+  "5c": { nombre: "5 centavos", numero: "5", texto: "#a4522c", cara: ["#e39a70", "#cc7a4e", "#b4643c", "#9a5131"], canto: ["#7d4126", "#66351f"] },
+  "10c": { nombre: "10 centavos", numero: "10", texto: "#94700f", cara: ["#f2d273", "#e2bb4c", "#cfa335", "#b58b25"], canto: ["#94711b", "#7b5d15"] },
+  "25c": { nombre: "25 centavos", numero: "25", texto: "#7f6420", cara: ["#e3c463", "#ccab46", "#b7953a", "#9c7e2c"], canto: ["#816722", "#6a551c"] },
+  "50c": { nombre: "50 centavos", numero: "50", texto: "#5f6770", cara: PLATA, canto: ["#878e95", "#6f767d"] },
+  "1R": { nombre: "1 real", numero: "1", texto: null, cara: ["#f2d273", "#e2bb4c", "#cfa335", "#b58b25"], centro: PLATA, canto: ["#94711b", "#7b5d15"] },
+};
+const ORDEN = Object.keys(MONEDAS);
+const svgMoneda = $("moneda");
+const arte = $("arte");
+const palabra = $("palabra");
+const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NS = "http://www.w3.org/2000/svg";
+const CX = 300, CY = 240, RX = 250, RY = 215, CANTO = 42, LADO = 20;
+let triangulos = [];   // { el, tonos, min, max }
+let actual = 0;
+
+function mascaraNumero(numero) {
+  // el número se dibuja achatado, como si estuviera sobre la cara inclinada de la moneda
+  const c = document.createElement("canvas");
+  c.width = 600; c.height = 540;
+  const ctx = c.getContext("2d");
+  ctx.setTransform(1, 0, 0, RY / RX, 0, CY * (1 - RY / RX));
+  ctx.font = `700 ${numero.length > 1 ? 230 : 270}px Montserrat, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(numero, CX, CY + 12);
+  const datos = ctx.getImageData(0, 0, 600, 540).data;
+  return (x, y) => datos[(Math.round(y) * 600 + Math.round(x)) * 4 + 3] > 128;
+}
+
+function dibujar(den) {
+  const m = MONEDAS[den];
+  const enNumero = mascaraNumero(m.numero);
+  const h = LADO * Math.sqrt(3) / 2;
+  const frag = document.createDocumentFragment();
+  triangulos = [];
+  for (let j = 0; j * h < 540; j++) {
+    for (let k = -1; k * LADO / 2 < 600; k++) {
+      const x = k * LADO / 2, y = j * h;
+      const arriba = (j + k) % 2 === 0;
+      const p = arriba ? [[x, y + h], [x + LADO / 2, y], [x + LADO, y + h]] : [[x, y], [x + LADO, y], [x + LADO / 2, y + h]];
+      const gx = (p[0][0] + p[1][0] + p[2][0]) / 3, gy = (p[0][1] + p[1][1] + p[2][1]) / 3;
+      const rn = Math.hypot((gx - CX) / RX, (gy - CY) / RY);
+      let tonos, min, max;
+      if (rn <= 1) {
+        tonos = m.centro && rn < 0.62 ? m.centro : m.cara;
+        const luz = -((gx - CX) / RX + (gy - CY) / RY) / 2;          // más claro arriba a la izquierda
+        if (enNumero(gx, gy)) { min = 3; max = 3; }                     // número en relieve
+        else if (rn > 0.9) { min = 2; max = 3; }                        // borde de la cara
+        else { min = 0; max = 1; if (luz < -0.3) max = 2; }
+      } else if (gy > CY && Math.hypot((gx - CX) / RX, (gy - CY - CANTO) / RY) <= 1) {
+        tonos = m.canto; min = 0; max = 1;
+      } else continue;
+      const el = document.createElementNS(NS, "polygon");
+      el.setAttribute("points", p.map((q) => q.join(",")).join(" "));
+      const t = { el, tonos, min, max };
+      pintarTriangulo(t);
+      triangulos.push(t);
+      frag.appendChild(el);
+    }
+  }
+  svgMoneda.replaceChildren(frag);
+  svgMoneda.setAttribute("aria-label", `Moneda de ${m.nombre} dibujada con triángulos`);
+  $("moneda-nombre").textContent = m.nombre;
+  palabra.classList.toggle("bimetal", !m.texto);
+  palabra.style.color = m.texto || "";
+  document.querySelectorAll(".selector__moneda").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.den === den)));
+}
+
+function pintarTriangulo(t) {
+  const c = t.tonos[t.min + Math.floor(Math.random() * (t.max - t.min + 1))];
+  t.el.setAttribute("fill", c);
+  t.el.setAttribute("stroke", c);
+}
+
+function mostrarMoneda(i, conFundido) {
+  actual = (i + ORDEN.length) % ORDEN.length;
+  if (!conFundido || quieto) return dibujar(ORDEN[actual]);
+  arte.classList.add("saliendo");
+  setTimeout(() => { dibujar(ORDEN[actual]); arte.classList.remove("saliendo"); }, 450);
+}
+
+// El cambio automático se pausa con el mouse o el foco encima, fuera de pantalla o si eligen una moneda
+let pausado = false, detenido = quieto, visible = true;
+const hero = document.querySelector(".hero");
+hero.addEventListener("pointerenter", () => { pausado = true; });
+hero.addEventListener("pointerleave", () => { pausado = false; });
+hero.addEventListener("focusin", () => { pausado = true; });
+hero.addEventListener("focusout", () => { pausado = false; });
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(hero);
+document.querySelectorAll(".selector__moneda").forEach((b) => b.addEventListener("click", () => {
+  detenido = true;
+  mostrarMoneda(ORDEN.indexOf(b.dataset.den), true);
+}));
+
+document.fonts.ready.then(() => {
+  dibujar(ORDEN[actual]);
+  if (quieto) return;
+  setInterval(() => {                                   // titileo: unos pocos triángulos cambian de tono
+    if (!visible || document.hidden) return;
+    for (let n = Math.ceil(triangulos.length * 0.025); n > 0; n--) pintarTriangulo(triangulos[Math.floor(Math.random() * triangulos.length)]);
+  }, 90);
+  setInterval(() => { if (!detenido && !pausado && visible && !document.hidden) mostrarMoneda(actual + 1, true); }, 4500);
+});

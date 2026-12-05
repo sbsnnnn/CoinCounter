@@ -81,9 +81,13 @@ a { color: var(--menta-oscura); }
 .hero__bajada { font-size: 1.2rem; max-width: 36ch; margin-bottom: 1.8rem; }
 .hero__nota { margin-top: 1rem; font-size: 0.92rem; color: var(--pizarra-2); max-width: 40ch; }
 .hero__arte { width: 100%; max-width: 520px; justify-self: center; margin: 0; text-align: center; }
-.hero__arte svg { width: 100%; height: auto; transition: opacity 0.45s ease; }
-.hero__arte.saliendo svg { opacity: 0; }
-#moneda polygon { stroke-width: 0.6; transition: fill 0.77s ease, stroke 0.77s ease; }
+.hero__arte .moneda { transition: opacity 0.45s ease; }
+.hero__arte.saliendo .moneda { opacity: 0; }
+/* Moneda: dos capas apiladas, cada una en su propia capa de composición: la de abajo (estática) y la de
+   arriba, solo con los triángulos que están cambiando de tono */
+.moneda { position: relative; width: 100%; aspect-ratio: 1; }
+.moneda svg { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
+.moneda polygon { stroke-width: 0.6; stroke-linejoin: round; }
 .hero__palabra { transition: color 0.6s ease; }
 .hero__palabra[data-color="bronce"] { color: #a4452a; }
 .hero__palabra[data-color="dorado"] { color: #9a6c00; }
@@ -213,7 +217,7 @@ details p { margin-top: -0.2rem; padding-bottom: 0.6rem; max-width: 68ch; }
   .resultado__cuerpo { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #moneda polygon, .hero__arte svg, .hero__palabra, .selector .ficha { transition: none; }
+  .hero__arte .moneda, .hero__palabra, .selector .ficha { transition: none; }
   html { scroll-behavior: auto; }
   .girador { animation-duration: 3s; }
   .zona { transition: none; }

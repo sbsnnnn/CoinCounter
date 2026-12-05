@@ -131,13 +131,13 @@ addEventListener("scroll", () => cabecera.classList.toggle("con-sombra", scrollY
 // tono cada pocos segundos, con transición, y así la moneda titila como la figura de Splitwise.
 const NS = "http://www.w3.org/2000/svg";
 const C0 = 300, R_AFUERA = 292;
-// Lados del contorno y radios, medidos en las monedas de referencia (herramientas/referencias_monedas).
+// Lados del contorno y radio del campo. Solo el 1 real tiene el borde grueso; las demás, uno delgado.
 // El relieve (número, texto, estrellas, bandas, franjas) y los tonos vienen de relieves.js.
 const MONEDAS = {
-  "5c": { nombre: "5 centavos", color: "bronce", lados: 14, campo: 246 },
-  "10c": { nombre: "10 centavos", color: "dorado", lados: 14, campo: 246 },
-  "25c": { nombre: "25 centavos", color: "dorado", lados: 26, campo: 256 },
-  "50c": { nombre: "50 centavos", color: "bronce", lados: 26, campo: 256 },
+  "5c": { nombre: "5 centavos", color: "bronce", lados: 14, campo: 270 },
+  "10c": { nombre: "10 centavos", color: "dorado", lados: 14, campo: 270 },
+  "25c": { nombre: "25 centavos", color: "dorado", lados: 22, campo: 270 },
+  "50c": { nombre: "50 centavos", color: "bronce", lados: 22, campo: 270 },
   "1R": { nombre: "1 real", color: "dorado", lados: 30, campo: 250, centro: 198 },
 };
 const ORDEN = Object.keys(MONEDAS);
@@ -197,12 +197,21 @@ function malla(r, tonos, lado) {
   return g;
 }
 
+// Contorno irregular: cada vértice se corre un poco, para que el borde se vea hecho de triángulos y no un círculo
+function contorno(n, rCampo) {
+  const azar = (a) => (Math.random() - 0.5) * a;
+  return {
+    afuera: Array.from({ length: n }, (_, i) => polar(R_AFUERA - Math.random() * 6, angulo(i + azar(0.35), n))),
+    adentro: Array.from({ length: n }, (_, i) => polar(rCampo + azar(8), angulo(i + 0.5 + azar(0.35), n))),
+  };
+}
+
 // Aro facetado: por cada lado del contorno, un triángulo claro hacia afuera y uno oscuro hacia adentro
-function aro(n, rCampo, tonos) {
-  const g = el("g"), oscuros = tonos.slice(0, 3), claros = tonos.slice(3);
+function aro({ afuera, adentro }, tonos) {
+  const g = el("g"), oscuros = tonos.slice(0, 3), claros = tonos.slice(3), n = afuera.length;
   for (let i = 0; i < n; i++) {
-    g.append(triangulo([polar(R_AFUERA, angulo(i, n)), polar(R_AFUERA, angulo(i + 1, n)), polar(rCampo, angulo(i + 0.5, n))], claros),
-      triangulo([polar(rCampo, angulo(i + 0.5, n)), polar(R_AFUERA, angulo(i + 1, n)), polar(rCampo, angulo(i + 1.5, n))], oscuros));
+    const j = (i + 1) % n;
+    g.append(triangulo([afuera[i], afuera[j], adentro[i]], claros), triangulo([adentro[i], afuera[j], adentro[j]], oscuros));
   }
   return g;
 }
@@ -221,15 +230,16 @@ function franjasDelAro(r0, r1) {
 function dibujar(den) {
   const m = MONEDAS[den], r = RELIEVES[den];
   triangulos = [];
+  const borde = contorno(m.lados, m.campo);
   const defs = el("defs", {}, [
-    el("clipPath", { id: "campo" }, [el("polygon", { points: poligono(m.campo, m.lados, 0.5) })]),
+    el("clipPath", { id: "campo" }, [el("polygon", { points: puntos(borde.adentro) })]),
     el("clipPath", { id: "relieve" }, [el("path", { d: r.relieve, "clip-rule": "evenodd" })]),
   ]);
-  const capas = [aro(m.lados, m.campo, r.tonos_aro)];
+  const capas = [aro(borde, r.tonos_aro)];
   if (m.centro) {
-    defs.append(el("clipPath", { id: "centro" }, [el("polygon", { points: poligono(m.centro, 40, 0.5) })]), ...franjasDelAro(m.centro + 8, m.campo));
+    defs.append(el("clipPath", { id: "centro" }, [el("polygon", { points: poligono(m.centro, 40, 0.5) })]), ...franjasDelAro(m.centro + 8, m.campo + 6));
     capas.push(recortado("campo", malla(m.campo, r.tonos_aro_franjas, 30)),
-      recortado("tramos", recortado("rayas", malla(m.campo, r.tonos_fondo_aro_franjas, 30))),
+      recortado("campo", recortado("tramos", recortado("rayas", malla(m.campo, r.tonos_fondo_aro_franjas, 30)))),
       recortado("centro", malla(m.centro, r.tonos_fondo_relieve, 40)),
       recortado("centro", recortado("relieve", malla(m.centro, r.tonos_relieve, 22))));
   } else {
@@ -238,7 +248,6 @@ function dibujar(den) {
   }
   svgMoneda.replaceChildren(defs, ...capas);
   svgMoneda.setAttribute("aria-label", `Moneda de ${m.nombre} dibujada con triángulos`);
-  $("moneda-nombre").textContent = m.nombre;
   palabra.dataset.color = m.color;
   document.querySelectorAll(".selector__moneda").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.den === den)));
 }
@@ -265,9 +274,9 @@ document.querySelectorAll(".selector__moneda").forEach((b) => b.addEventListener
 
 dibujar(ORDEN[actual]);
 if (!quieto) {
-  setInterval(() => {                                   // cada triángulo cambia de tono, en promedio, cada ~3,5 s
+  setInterval(() => {                                   // cada triángulo cambia de tono, en promedio, cada ~3 s
     if (!visible || document.hidden) return;
     for (let n = Math.ceil(triangulos.length * 0.025); n > 0; n--) pintarTriangulo(triangulos[Math.floor(Math.random() * triangulos.length)]);
-  }, 90);
+  }, 77);
   setInterval(() => { if (!detenido && !pausado && visible && !document.hidden) mostrarMoneda(actual + 1, true); }, 5000);
 }

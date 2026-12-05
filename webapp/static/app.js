@@ -126,129 +126,141 @@ const cabecera = document.querySelector(".cabecera");
 addEventListener("scroll", () => cabecera.classList.toggle("con-sombra", scrollY > 4), { passive: true });
 
 // ---- Moneda animada del hero ------------------------------------------------------------------
-// Cada moneda es una malla de triángulos: los del fondo en tonos oscuros y los del relieve (número,
-// texto, estrellas, franjas) en tonos claros, recortados con el relieve de la moneda de referencia. Cada triángulo cambia de
-// tono cada pocos segundos, con transición, y así la moneda titila como la figura de Splitwise.
+// Las mallas (vértices, triángulos, región y color de cada triángulo) vienen precalculadas en
+// monedas.js, generadas por herramientas/generar_monedas.py a partir de las monedas de referencia.
+// Aquí solo se dibujan y se anima el color de relleno: la geometría no cambia nunca.
 const NS = "http://www.w3.org/2000/svg";
-const C0 = 300, R_AFUERA = 292;
-// Lados del contorno y radio del campo. Solo el 1 real tiene el borde grueso; las demás, uno delgado.
-// El relieve (número, texto, estrellas, bandas, franjas) y los tonos vienen de relieves.js.
+const REGIONES = ["aro", "campo", "relieve", "anillo", "filete", "franjas"];
 const MONEDAS = {
-  "5c": { nombre: "5 centavos", color: "bronce", lados: 14, campo: 270 },
-  "10c": { nombre: "10 centavos", color: "dorado", lados: 14, campo: 270 },
-  "25c": { nombre: "25 centavos", color: "dorado", lados: 22, campo: 270 },
-  "50c": { nombre: "50 centavos", color: "bronce", lados: 22, campo: 270 },
-  "1R": { nombre: "1 real", color: "dorado", lados: 30, campo: 250, centro: 198 },
+  "5c": { nombre: "5 centavos", color: "bronce" },
+  "10c": { nombre: "10 centavos", color: "dorado" },
+  "25c": { nombre: "25 centavos", color: "dorado" },
+  "50c": { nombre: "50 centavos", color: "bronce" },
+  "1R": { nombre: "1 real", color: "dorado" },
 };
+const animationConfig = {
+  interval: 300,               // ms entre ciclos
+  transitionDuration: 770,     // ms que dura cada cambio de tono
+  affectedPolygonRatio: 0.1,   // parte de los triángulos que cambia por ciclo: cada uno, en promedio, cada ~3 s
+  maxLightnessVariation: 0.08, // variación máxima de luminosidad (OKLCH) respecto del color base
+  enabled: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+};
+
+// Color: sRGB <-> OKLab. Cambiar solo L (con a y b fijos) conserva el tono y el croma de OKLCH.
+const aLineal = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const aSrgb = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+function hexAOklab(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => aLineal(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function oklabAHex([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return "#" + [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+    .map((c) => Math.round(Math.min(1, Math.max(0, aSrgb(Math.max(0, c)))) * 255).toString(16).padStart(2, "0")).join("");
+}
+// Tonos permitidos de un color: él mismo y cuatro variaciones de luminosidad, siempre respecto del base
+function tonosPermitidos(hex, max) {
+  const [L, a, b] = hexAOklab(hex);
+  return [hex, ...[-1, -0.5, 0.5, 1].map((k) => oklabAHex([Math.min(1, Math.max(0, L + k * max)), a, b]))];
+}
+
+// Dibuja una moneda dentro de un contenedor y anima sus triángulos. Devuelve { poligonos, destruir }.
+// Capa base: todos los triángulos, quieta. Cada ciclo agrega encima una capa con solo los triángulos
+// elegidos, ya en su color nuevo, y la hace aparecer animando su opacidad (lo compone la GPU sin
+// repintar); al terminar, el color nuevo pasa a la base y la capa se va. Fundir de un color al otro con
+// opacidad es lo mismo que interpolar el relleno, pero el navegador pinta cada triángulo una sola vez.
+function crearMoneda(contenedor, den, config = animationConfig) {
+  const { v, t, r, c, p } = MALLAS[den];
+  const tonos = p.map((hex) => tonosPermitidos(hex, config.maxLightnessVariation));
+  const capa = () => {
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 600 600");
+    s.setAttribute("aria-hidden", "true");
+    return s;
+  };
+  const base = capa();
+  const pintar = (el, col) => {
+    el.setAttribute("fill", col);
+    el.setAttribute("stroke", col);   // borde del mismo color: tapa la línea clara del antialias entre facetas
+  };
+  const poligonos = c.map((indice, i) => {
+    const points = [t[3 * i], t[3 * i + 1], t[3 * i + 2]].map((k) => [v[2 * k], v[2 * k + 1]]);
+    const el = document.createElementNS(NS, "polygon");
+    el.setAttribute("points", points.join(" "));
+    pintar(el, p[indice]);
+    base.appendChild(el);
+    return { id: `${den}-${i}`, points, region: REGIONES[r[i]], baseColor: p[indice], currentColor: p[indice],
+      allowedColors: tonos[indice], animatable: true, el };
+  });
+  contenedor.replaceChildren(base);
+
+  let visible = true;
+  const observador = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+  observador.observe(contenedor);
+  const animables = poligonos.filter((q) => q.animatable);
+  const enCambio = new Set();
+  const esperas = new Set();
+  const ciclo = () => {
+    if (!visible || document.hidden) return;
+    const lote = [];
+    const encima = capa();
+    for (let n = Math.ceil(animables.length * config.affectedPolygonRatio); n > 0; n--) {
+      const q = animables[Math.floor(Math.random() * animables.length)];
+      if (enCambio.has(q)) continue;
+      const opciones = q.allowedColors.filter((col) => col !== q.currentColor);
+      q.currentColor = opciones[Math.floor(Math.random() * opciones.length)];
+      const copia = q.el.cloneNode();
+      pintar(copia, q.currentColor);
+      encima.appendChild(copia);
+      enCambio.add(q);
+      lote.push(q);
+    }
+    contenedor.appendChild(encima);
+    encima.animate({ opacity: [0, 1] }, { duration: config.transitionDuration, easing: "ease", fill: "forwards" });
+    const espera = setTimeout(() => {                    // el lote terminó: color a la base, fuera la capa
+      esperas.delete(espera);
+      for (const q of lote) {
+        pintar(q.el, q.currentColor);
+        enCambio.delete(q);
+      }
+      encima.remove();
+    }, config.transitionDuration);
+    esperas.add(espera);
+  };
+  const reloj = config.enabled ? setInterval(ciclo, config.interval) : null;
+  return {
+    poligonos,
+    destruir() {
+      clearInterval(reloj);
+      esperas.forEach(clearTimeout);
+      observador.disconnect();
+    },
+  };
+}
+
+// Hero: una moneda a la vez; cambia sola cada 5 s salvo que la pausen o elijan una
 const ORDEN = Object.keys(MONEDAS);
 const svgMoneda = $("moneda");
 const arte = $("arte");
 const palabra = $("palabra");
-const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let triangulos = [];   // { el, tonos }
+const quieto = !animationConfig.enabled;
+let moneda = null;
 let actual = 0;
 
-const el = (tag, attrs = {}, hijos = []) => {
-  const e = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  hijos.forEach((h) => e.appendChild(h));
-  return e;
-};
-const polar = (r, a) => [C0 + r * Math.cos(a), C0 + r * Math.sin(a)];
-const angulo = (i, n) => -Math.PI / 2 + (Math.PI * (2 * i + 1)) / n;   // vértice i de un polígono con un lado plano arriba
-const puntos = (ps) => ps.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
-const poligono = (r, n, fase = 0) => puntos(Array.from({ length: n }, (_, i) => polar(r, angulo(i + fase, n))));
-const recortado = (id, hijo) => el("g", { "clip-path": `url(#${id})` }, [hijo]);
-
-function triangulo(p, tonos) {
-  const t = { el: el("polygon", { points: puntos(p) }), tonos };
-  pintarTriangulo(t);
-  triangulos.push(t);
-  return t.el;
-}
-
-function pintarTriangulo(t) {
-  const c = t.tonos[Math.floor(Math.random() * t.tonos.length)];
-  t.el.setAttribute("fill", c);
-  t.el.setAttribute("stroke", c);
-}
-
-// Malla irregular: rejilla triangular con los vértices movidos al azar (los vecinos comparten vértice)
-function malla(r, tonos, lado) {
-  const h = lado * Math.sqrt(3) / 2;
-  const filas = Math.ceil((2 * r) / h) + 1, cols = Math.ceil((2 * r) / lado) + 2;
-  const v = [];
-  for (let j = 0; j <= filas; j++) {
-    v.push([]);
-    for (let k = 0; k <= cols; k++) {
-      const x = C0 - r - lado + k * lado + (j % 2) * lado / 2, y = C0 - r + j * h;
-      v[j].push([x + (Math.random() - 0.5) * lado * 0.45, y + (Math.random() - 0.5) * h * 0.45]);
-    }
-  }
-  const g = el("g");
-  for (let j = 0; j < filas; j++) {
-    for (let k = 0; k < cols; k++) {
-      const [a, b, c, d] = [v[j][k], v[j][k + 1], v[j + 1][k], v[j + 1][k + 1]];
-      // las filas pares e impares están corridas medio lado: cambia la diagonal del cuadrilátero
-      if (j % 2) g.append(triangulo([a, d, c], tonos), triangulo([a, b, d], tonos));
-      else g.append(triangulo([a, b, c], tonos), triangulo([b, d, c], tonos));
-    }
-  }
-  return g;
-}
-
-// Contorno irregular: cada vértice se corre un poco, para que el borde se vea hecho de triángulos y no un círculo
-function contorno(n, rCampo) {
-  const azar = (a) => (Math.random() - 0.5) * a;
-  return {
-    afuera: Array.from({ length: n }, (_, i) => polar(R_AFUERA - Math.random() * 6, angulo(i + azar(0.35), n))),
-    adentro: Array.from({ length: n }, (_, i) => polar(rCampo + azar(8), angulo(i + 0.5 + azar(0.35), n))),
-  };
-}
-
-// Aro facetado: por cada lado del contorno, un triángulo claro hacia afuera y uno oscuro hacia adentro
-function aro({ afuera, adentro }, tonos) {
-  const g = el("g"), oscuros = tonos.slice(0, 3), claros = tonos.slice(3), n = afuera.length;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    g.append(triangulo([afuera[i], afuera[j], adentro[i]], claros), triangulo([adentro[i], afuera[j], adentro[j]], oscuros));
-  }
-  return g;
-}
-
-// 1 real: franjas diagonales (paralelogramos) en los tramos del aro dorado donde las tiene la referencia
-function franjasDelAro(r0, r1) {
-  let d = "";
-  for (let x = -300; x < 900; x += 17) d += `M${x} 620L${x + 6} 620L${x + 366} -20L${x + 360} -20Z`;
-  const tramo = (g0, g1) => {   // sector de anillo entre dos ángulos (grados, 0 = derecha, sentido horario)
-    const arco = (r, a, b) => Array.from({ length: 13 }, (_, i) => polar(r, ((a + ((b - a) * i) / 12) * Math.PI) / 180));
-    return el("polygon", { points: puntos([...arco(r1, g0, g1), ...arco(r0, g1, g0)]) });
-  };
-  return [el("clipPath", { id: "rayas" }, [el("path", { d })]), el("clipPath", { id: "tramos" }, [tramo(180, 282), tramo(22, 140)])];
-}
-
 function dibujar(den) {
-  const m = MONEDAS[den], r = RELIEVES[den];
-  triangulos = [];
-  const borde = contorno(m.lados, m.campo);
-  const defs = el("defs", {}, [
-    el("clipPath", { id: "campo" }, [el("polygon", { points: puntos(borde.adentro) })]),
-    el("clipPath", { id: "relieve" }, [el("path", { d: r.relieve, "clip-rule": "evenodd" })]),
-  ]);
-  const capas = [aro(borde, r.tonos_aro)];
-  if (m.centro) {
-    defs.append(el("clipPath", { id: "centro" }, [el("polygon", { points: poligono(m.centro, 40, 0.5) })]), ...franjasDelAro(m.centro + 8, m.campo + 6));
-    capas.push(recortado("campo", malla(m.campo, r.tonos_aro_franjas, 30)),
-      recortado("campo", recortado("tramos", recortado("rayas", malla(m.campo, r.tonos_fondo_aro_franjas, 30)))),
-      recortado("centro", malla(m.centro, r.tonos_fondo_relieve, 40)),
-      recortado("centro", recortado("relieve", malla(m.centro, r.tonos_relieve, 22))));
-  } else {
-    capas.push(recortado("campo", malla(m.campo, r.tonos_fondo_relieve, 46)),
-      recortado("campo", recortado("relieve", malla(m.campo, r.tonos_relieve, 26))));
-  }
-  svgMoneda.replaceChildren(defs, ...capas);
-  svgMoneda.setAttribute("aria-label", `Moneda de ${m.nombre} dibujada con triángulos`);
-  palabra.dataset.color = m.color;
+  moneda?.destruir();
+  moneda = crearMoneda(svgMoneda, den);
+  svgMoneda.setAttribute("aria-label", `Moneda de ${MONEDAS[den].nombre} dibujada con triángulos`);
+  palabra.dataset.color = MONEDAS[den].color;
   document.querySelectorAll(".selector__moneda").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.den === den)));
 }
 
@@ -273,10 +285,4 @@ document.querySelectorAll(".selector__moneda").forEach((b) => b.addEventListener
 }));
 
 dibujar(ORDEN[actual]);
-if (!quieto) {
-  setInterval(() => {                                   // cada triángulo cambia de tono, en promedio, cada ~3 s
-    if (!visible || document.hidden) return;
-    for (let n = Math.ceil(triangulos.length * 0.025); n > 0; n--) pintarTriangulo(triangulos[Math.floor(Math.random() * triangulos.length)]);
-  }, 77);
-  setInterval(() => { if (!detenido && !pausado && visible && !document.hidden) mostrarMoneda(actual + 1, true); }, 5000);
-}
+setInterval(() => { if (!detenido && !pausado && visible && !document.hidden) mostrarMoneda(actual + 1, true); }, 5000);
